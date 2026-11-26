@@ -12,6 +12,8 @@ nohup: ignoring input
 ================================================================================
 RESIDUAL ARCHITECTURE BENCHMARK (R_threshold = 0.0, 0% Fallback)
 ================================================================================
+
+[+] Wilcoxon Signed-Rank Test: Statistic=77735.0, p-value=8.47e-08
                                                  Model_Architecture  MAE (%)  RMSE (%)  MAE_Improvement_vs_GMI (%)
                                   1. Standard GMI (Unweighted Mean)   0.4098    0.4642                        0.00
                                         2. Tahara-Shima GMI (GMI_w)   0.4057    0.4589                        0.99
@@ -19,11 +21,19 @@ RESIDUAL ARCHITECTURE BENCHMARK (R_threshold = 0.0, 0% Fallback)
  4. Regularized Residual Ridge (GMI_w + Delta_mean + Ridge, a=10.0)   0.7578    1.0922                      -84.93
  5. Regularized Residual Ridge (GMI_w + Delta_mean + Ridge, a=50.0)   0.4275    0.5501                       -4.34
 6. Regularized Residual Ridge (GMI_w + Delta_mean + Ridge, a=100.0)   0.3711    0.4558                        9.44
-Traceback (most recent call last):
-  File "/home/admin/Documents/thesis_pipeline/src/run_pipeline.py", line 337, in <module>
-    df_models, p_val = engine.evaluate_residual_architectures(cohort_data)
-                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/admin/Documents/thesis_pipeline/src/run_pipeline.py", line 270, in evaluate_residual_architectures
-    print(f"\n[+] Wilcoxon Signed-Rank Test (GMI Error vs Offset Error): Statistic={stat:.1f}, p-value={p_value:.2e}", flush=True)
-                                                                                   ^^^^^^^^^^
-TypeError: unsupported format string passed to numpy.ndarray.__format__
+
+================================================================================
+RELIABILITY INDEX (R) SENSITIVITY SWEEP (BIOLOGICAL OFFSET MODEL)
+================================================================================
+ R_Threshold  MAE_GMI  MAE_Calibrated  MAE_Improvement_Pct  Fallback_Rate_Pct  Total_Evaluated_Pairs
+        0.00   0.4098          0.3137                23.44               0.00                    494
+        0.05   0.4098          0.3270                20.21               5.47                    494
+        0.10   0.4098          0.3491                14.80              22.06                    494
+        0.15   0.4098          0.3578                12.68              37.45                    494
+        0.20   0.4098          0.3715                 9.34              47.57                    494
+        0.25   0.4098          0.3866                 5.67              57.89                    494
+        0.30   0.4098          0.3938                 3.90              68.42                    494
+        0.35   0.4098          0.3986                 2.74              77.94                    494
+        0.40   0.4098          0.4067                 0.75              83.81                    494
+
+[+] Results successfully exported to: /home/admin/Documents/thesis_pipeline/results

@@ -1,0 +1,7 @@
+Model_Architecture,MAE (%),RMSE (%),MAE_Improvement_vs_GMI (%)
+1. Standard GMI (Unweighted Mean),0.4098,0.4642,0.0
+2. Tahara-Shima GMI (GMI_w),0.4057,0.4589,0.99
+3. Individual Biological Offset (GMI_w + Delta_mean),0.3137,0.3624,23.44
+"4. Regularized Residual Ridge (GMI_w + Delta_mean + Ridge, a=10.0)",0.7578,1.0922,-84.93
+"5. Regularized Residual Ridge (GMI_w + Delta_mean + Ridge, a=50.0)",0.4275,0.5501,-4.34
+"6. Regularized Residual Ridge (GMI_w + Delta_mean + Ridge, a=100.0)",0.3711,0.4558,9.44
