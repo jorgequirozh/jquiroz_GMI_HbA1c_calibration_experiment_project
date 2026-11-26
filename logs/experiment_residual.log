@@ -1,0 +1,29 @@
+nohup: ignoring input
+[*] Detected project root: /home/admin/Documents/thesis_pipeline
+[*] Reading data from:        /home/admin/Documents/thesis_pipeline/data/raw
+[*] Saving results to:       /home/admin/Documents/thesis_pipeline/results
+[*] Ingesting laboratory ground truth from: Biochemical_parameters.csv...
+[+] Found 671 patients with >= 3 longitudinal HbA1c tests.
+[*] Streaming Glucose_measurements.csv in 500k-row chunks...
+[+] Combined timestamps for 20,854,761 continuous glucose readings...
+[*] Slicing retrospective 90-day macro-windows...
+[+] Final cohort: 122 patients with >= 3 quarters meeting >= 70% wear-time.
+
+================================================================================
+RESIDUAL ARCHITECTURE BENCHMARK (R_threshold = 0.0, 0% Fallback)
+================================================================================
+                                                 Model_Architecture  MAE (%)  RMSE (%)  MAE_Improvement_vs_GMI (%)
+                                  1. Standard GMI (Unweighted Mean)   0.4098    0.4642                        0.00
+                                        2. Tahara-Shima GMI (GMI_w)   0.4057    0.4589                        0.99
+               3. Individual Biological Offset (GMI_w + Delta_mean)   0.3137    0.3624                       23.44
+ 4. Regularized Residual Ridge (GMI_w + Delta_mean + Ridge, a=10.0)   0.7578    1.0922                      -84.93
+ 5. Regularized Residual Ridge (GMI_w + Delta_mean + Ridge, a=50.0)   0.4275    0.5501                       -4.34
+6. Regularized Residual Ridge (GMI_w + Delta_mean + Ridge, a=100.0)   0.3711    0.4558                        9.44
+Traceback (most recent call last):
+  File "/home/admin/Documents/thesis_pipeline/src/run_pipeline.py", line 337, in <module>
+    df_models, p_val = engine.evaluate_residual_architectures(cohort_data)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/admin/Documents/thesis_pipeline/src/run_pipeline.py", line 270, in evaluate_residual_architectures
+    print(f"\n[+] Wilcoxon Signed-Rank Test (GMI Error vs Offset Error): Statistic={stat:.1f}, p-value={p_value:.2e}", flush=True)
+                                                                                   ^^^^^^^^^^
+TypeError: unsupported format string passed to numpy.ndarray.__format__
