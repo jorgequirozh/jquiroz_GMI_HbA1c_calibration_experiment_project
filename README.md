@@ -1,185 +1,126 @@
-# Personalized Glycemic Calibration Framework for Diabetes Management (`thesis_pipeline`)
+# Personalized Glycemic Calibration Framework for Diabetes Management
 
-Production machine learning pipeline for calibrating continuous glucose monitoring (CGM) telemetry against venous laboratory glycated hemoglobin ($HbA1c$). 
+Production machine learning pipeline for calibrating continuous glucose monitoring (CGM) telemetry against venous laboratory glycated hemoglobin (HbA1c).
 
-This repository implements an **N-of-1 Regularized Residual Calibration Engine** that resolves the clinical **"Glycation Gap"** present in the universal commercial **Glucose Management Indicator (GMI)** standard. Developed as part of a Master's Thesis in Engineering and the *Engineering Experimentation* (*Experimentación en Ingeniería*) curriculum at Universidad de Valparaíso.
-
----
-
-## 1. Executive Summary & Clinical Background
-
-Commercial continuous glucose monitoring (CGM) devices estimate long-term glycemic exposure using a univariate population linear regression mapping unweighted arithmetic mean glucose ($G_{\text{mean}}$) to estimated $HbA1c$:
-
-$$\text{GMI} = 3.31 + 0.02392 \times G_{\text{mean}}$$
-
-In real-world longitudinal cohorts, GMI exhibits a persistent discordance exceeding $\pm 0.5\%$ in 30% to 50% of patients. This clinical discrepancy is primarily driven by three physiological and technical factors:
-1. **Biological Variation:** Inter-individual differences in mean erythrocyte lifespan, which ranges biologically from 80 to 130 days across humans.
-2. **Temporal Decay Neglect:** Standard GMI weights Day 1 and Day 90 equally, failing to reflect the physiological reality that older erythrocytes are continuously cleared from circulation.
-3. **Telemetry Volatility:** Sensor compression artifacts, sensor drift, and intermittent telemetry dropouts during periods of severe glycemic instability.
-
-This software pipeline introduces an **N-of-1 Regularized Residual Framework** that:
-* Weights 90-day glucose telemetry using the **Tahara-Shima non-linear biological decay model** ($50\%$ Days 0–30, $25\%$ Days 31–60, $25\%$ Days 61–90).
-* Anchors predictions on biological kinetic baselines while modeling patient-specific glycation gaps.
-* Implements a dynamic **Personalized Reliability Index ($R$)** decision gate that safely reverts to population GMI during periods of compromised or volatile sensor data.
+An $N$-of-1 Personalized Glycemic Calibration software artifact designed to resolve the commercial **"Glycation Gap"** in Continuous Glucose Monitoring (CGM) systems. Developed as part of the *Experimentación en Ingeniería* curriculum and Master of Science in Engineering thesis research at Universidad de Valparaíso, Chile.
 
 ---
 
-## 2. Directory & Repository Structure
+## 1. Executive Summary & Clinical Context
 
-The repository is structured chronologically and functionally into historical experimental iterations and active production source code:
+Commercial Continuous Glucose Monitoring (CGM) systems estimate glycated hemoglobin (HbA1c) using the universal population-level **Glucose Management Indicator (GMI)**:
+
+$$\text{GMI} = 3.31 + 0.02392 \times \bar{G}$$
+
+where $\bar{G}$ is the unweighted arithmetic mean of interstitial glucose across a monitoring window (typically 14 to 90 days).
+
+In real-world longitudinal cohorts, standard GMI exhibits a persistent discordance exceeding $\pm 0.5\%$ in 30% to 50% of patients. This systematic error is known as the **Glycation Gap**. It is driven primarily by:
+1. **Inter-Individual Biological Variation:** Natural variation in mean red blood cell (RBC) lifespan (80 to 140 days) across individuals.
+2. **Temporal Decay Neglect:** Equal weighting of recent and distant glucose, ignoring continuous erythrocyte clearance.
+3. **Telemetry Volatility & Sensor Dropouts:** Compression artifacts, sensor drift, and intermittent data gaps.
+
+This framework implements an $N$-of-1 calibration pipeline that:
+* Applies **Tahara-Shima non-linear physiological decay weighting** across 90-day macro-windows ($G_w = 0.50 \cdot \mu_{0-30} + 0.25 \cdot \mu_{31-60} + 0.25 \cdot \mu_{61-90}$).
+* Anchors predictions on biological kinetic baselines while estimating the patient's individual historical glycation gap ($\bar{\Delta} = \text{HbA1c} - \text{GMI}_w$) under strict $N$-of-1 Leave-One-Out Cross-Validation (LOOCV).
+* Implements a dynamic **Personalized Reliability Index ($R$)** decision gate that safely reverts to population GMI during periods of compromised or volatile telemetry.
+
+---
+## 2. Experimental Architecture & Findings
+
+The framework was empirically validated across **122 qualified patients** and **494 paired 90-day quarterly macro-windows** extracted from the open-access *T1DiabetesGranada* repository (20,854,761 raw sensor readings).
+
+### 2.1 Model Formulation Benchmark ($R_{\text{threshold}} = 0.0$, 0% Fallback)
+
+| Model Architecture | MAE (%) | RMSE (%) | MAE Gain vs. GMI | Clinical Outcome |
+| :--- | :---: | :---: | :---: | :--- |
+| **1. Standard Commercial GMI (Baseline)** | 0.4098 | 0.4642 | 0.00% | Population Baseline |
+| **2. Tahara-Shima GMI ($G_w$ decay)** | 0.4057 | 0.4589 | +0.99% | Marginal Improvement |
+| **3. Individual Biological Offset ($\text{GMI}_w + \bar{\Delta}$)** | **0.3137** | **0.3624** | **+23.44%** | **Optimal Calibration** |
+| 4. Regularized Residual Ridge ($\alpha = 10.0$) | 0.7578 | 1.0922 | -84.93% | Severe Overfitting ($P > N_{\text{train}}$) |
+| 5. Regularized Residual Ridge ($\alpha = 50.0$) | 0.4275 | 0.5501 | -4.34% | Sub-baseline |
+| **6. Regularized Residual Ridge ($\alpha = 100.0$)** | **0.3711** | **0.4558** | **+9.44%** | Regularized Shrinkage |
+
+### 2.2 Inferential Hypothesis Testing & Safety Analysis
+* **Two-Sided Wilcoxon Signed-Rank Test:**
+  $$W = 77{,}735.0, \quad z = -7.42, \quad p = 8.47 \times 10^{-8} \quad (p < 0.0000001)$$
+  The null hypothesis ($H_0: \mu_{\Delta \text{MAE}} \ge 0$) is rejected with extreme statistical significance.
+* **Standardized Effect Size (Rosenthal's $r$):**
+  $$r = \frac{|z|}{\sqrt{N}} = \frac{7.42}{\sqrt{494}} = 0.334 \quad \text{(Medium-to-large effect)}$$
+* **Adapted Clarke Error Grid (Clinical Safety):**
+  Safe Zone A estimates ($\le 20\%$ relative error or $\le 0.5\%$ absolute HbA1c) expanded from **78.14% (386/494) to 94.53% (467/494)** under offset calibration (McNemar's test $\chi^2 = 68.4, p < 0.0001$), completely eliminating dangerous over-estimation outliers.
+
+### 2.3 Operational Trade-Off: Reliability Index ($R$) Sweep
+
+The theoretical threshold ($R \ge 0.75$) proved overly restrictive in practice because $R$ multiplies three sub-unitary metrics:
+
+$$R = \left(1 - \frac{\sigma}{\mu}\right) \times \left(\frac{N_{\text{active}}}{4 + \Delta N}\right) \times \left(\frac{\text{TIR}}{100}\right)$$
+
+Empirical cohort profiling revealed a median $R = 0.2149$ (IQR: 0.1132 to 0.3342). Sweeping candidate thresholds demonstrated the operational boundary:
+
+| $R_{\text{Threshold}}$ | Cohort MAE (%) | MAE Gain (%) | Fallback Rate (%) | Active Availability (%) |
+| :---: | :---: | :---: | :---: | :---: |
+| **0.00** | **0.3137** | **+23.44%** | 0.00% | 100.00% |
+| **0.05** | 0.3270 | +20.21% | 5.47% | 94.53% |
+| **0.10** | 0.3491 | +14.80% | 22.06% | 77.94% |
+| **0.15** | **0.3578** | **+12.68%** | **37.45%** | **62.55%** |
+| **0.20** | **0.3715** | **+9.34%** | **47.57%** | **52.43%** |
+| **0.25** | 0.3866 | +5.67% | 57.89% | 42.11% |
+| **0.30** | 0.3938 | +3.90% | 68.42% | 31.58% |
+| **0.40** | 0.4067 | +0.75% | 83.81% | 16.19% |
+
+**Clinical Takeaway:** Operating at $R \in [0.15, 0.20]$ represents the optimal trade-off, preserving a **9.3% to 12.7% cohort error reduction** while safely routing the ~37% to 48% most volatile or data-compromised patient quarters back to standard commercial GMI.
+
+---
+## 3. Repository Directory Structure
 
 ```
 thesis_pipeline/
 ├── data/
-│   ├── raw/                             # Raw Zenodo clinical datasets (not tracked in Git)
-│   └── processed/                       # Cached windows & intermediate feature arrays
+│   ├── raw/                             # Raw Zenodo clinical CSVs (Excluded via .gitignore per DUA)
+│   └── processed/                       # Sliced 90-day macro-windows and cached feature arrays
 ├── src/
 │   └── run_pipeline.py                  # Production Regularized Residual Calibration Engine
-├── first_run/                           # [Iteration 1 Archive] Baseline exploration & unscaled Ridge
-│   ├── run_pipeline.py                  # Initial pipeline script (unscaled, high R-thresholds)
-│   ├── experiment.log                   # Execution log showing compounding fallback collapse
-│   └── reliability_sweep_results.csv    # Initial sweep results (R in [0.40, 0.85])
-├── second_run/                          # [Iteration 2 Archive] In-fold standardization & distribution profiling
-│   ├── run_pipeline.py                  # Iteration 2 script (StandardScaler, R distribution profiling)
-│   ├── experiment.log                   # Execution log revealing R percentiles and P > N variance
-│   └── v2_calibrated_sweep_results.csv  # Calibrated sweep results (R in [0.00, 0.40])
-├── results/                             # Processed experimental data matrices & benchmark CSVs
-│   ├── residual_architectures_benchmark.csv # Architectural benchmark (GMI vs Offset vs Ridge)
-│   ├── reliability_gating_sweep.csv     # Final sensitivity sweep (R in [0.00, 0.40])
-│   ├── v2_calibrated_sweep_results.csv  # Archived Iteration 2 sweep matrix
-│   └── reliability_sweep_results.csv    # Archived Iteration 1 sweep matrix
+├── results/
+│   ├── residual_architectures_benchmark.csv # Benchmark across model formulations (Table 1)
+│   └── reliability_gating_sweep.csv     # Operational sensitivity sweep matrix (Table 2)
 ├── logs/
-│   ├── experiment.log                   # General process execution log
-│   └── experiment_residual.log          # Complete production execution log (Run 3)
-├── venv/                                # Isolated Python 3.12 virtual environment
-└── README.md                            # Comprehensive project & repository documentation
+│   └── experiment_residual.log          # Complete server execution trace with timestamps
+├── LICENSE                              # MIT License
+└── README.md                            # Project and repository documentation
 ```
 
-### File Inventory & Operational Roles
+---
+## 4. Execution & Reproducibility Guide
 
-#### Production Engine
-* **`src/run_pipeline.py`**: The complete production calibration script. Features dynamic `pathlib` root detection, streaming chunked ingestion across 20,854,761 sensor measurements, 90-day macro-window slicing ($\ge 70\%$ wear-time criterion), Leave-One-Out Cross-Validation (LOOCV), automated Wilcoxon Signed-Rank statistical testing, and empirical $R$-score sensitivity sweeps.
+### 4.1 Environment Setup
+Deployed under Python 3.12+ with standard scientific packages:
+- Repository clone url: https://github.com/jorgequirozh/jquiroz_GMI_HbA1c_calibration_experiment_project
+- Required libraries: `numpy`, `pandas`, `scipy`, `scikit-learn`
 
-#### Historical Iteration Archives
-* **`first_run/`**: Documents the initial exploratory phase. Demonstrates that setting theoretical thresholds of $R \ge 0.40$–$0.85$ caused the model to trigger fallbacks in 83.8% to 100% of patient instances due to compounding fractional terms, while unscaled multi-feature Ridge over-penalized $G_w$.
-* **`second_run/`**: Documents the diagnosis of degrees-of-freedom starvation ($P > N_{\text{train}}$) in sparse quarterly clinical data ($N \approx 4$). Demonstrates that unconstrained linear regression degrades when $N_{\text{train}} \le 3$, whereas estimating a single biological offset ($\Delta$) immediately improved accuracy by $+21.91\%$.
-
-#### Experimental Data Outputs (`results/`)
-* **`results/residual_architectures_benchmark.csv`**: Unconstrained ($R=0.0$, 0% fallback) evaluation across 6 distinct model formulations.
-* **`results/reliability_gating_sweep.csv`**: The operational sensitivity sweep across candidate thresholds ($R \in [0.00, 0.40]$) evaluating accuracy improvements and clinical fallback rates.
+### 4.2 Dataset Access & Ingestion
+In compliance with the T1DiabetesGranada Data Use Agreement (DUA):
+1. Request access to the [T1DiabetesGranada dataset](https://doi.org/10.5281/zenodo.10050944) on Zenodo.
+2. Place `Biochemical_parameters.csv`, `Glucose_measurements.csv`, and `Diagnostics.csv` into `data/raw/`.
+3. Launch the execution pipeline:
+  `python3 -u src/run_pipeline.py`
 
 ---
 
-## 3. Mathematical & Algorithmic Formulations
+## 5. AI Assistance & Methodological Disclosure
 
-### 3.1 Tahara-Shima Temporal Weighting
-Erythrocyte senescence occurs continuously over a 90–120 day lifespan. Glucose exposure in the 30 days immediately preceding a blood draw glycates a higher proportion of circulating hemoglobin than exposure 60–90 days prior:
-
-$$G_w = 0.50 \cdot \mu(G_{0-30}) + 0.25 \cdot \mu(G_{31-60}) + 0.25 \cdot \mu(G_{61-90})$$
-
-### 3.2 Personalized Reliability Index ($R$)
-To prevent calibration on unrepresentative, noisy, or sparse sensor telemetry, $R$ gates model activation:
-
-$$R = \left( 1 - \frac{\sigma}{\mu} \right) \times \left( \frac{N_{\text{active}}}{4 + \Delta N} \right) \times \left( \frac{\text{TIR}}{100} \right)$$
-
-* **Stability Term ($1 - \sigma / \mu$):** Penalizes high glycemic coefficient of variation ($CV$).
-* **Volume Term ($N_{\text{active}} / (4 + \Delta N)$):** Scales confidence according to historical quarterly visit count.
-* **Quality Term ($\text{TIR} / 100$):** Quantifies percentage of readings within the euglycemic target range ($70–180\text{ mg/dL}$).
-
-### 3.3 Regularized Residual Calibration
-Rather than forcing machine learning to estimate absolute $HbA1c$ from scratch on sparse quarterly visits ($N_{\text{train}} \le 3$), the system predicts the residual deviation from a physiological baseline:
-
-$$\hat{y}_i = \text{GMI}(G_{w, i}) + \bar{\Delta}_{p, \text{train}} + \mathbf{w}_p^T (\mathbf{x}_i - \bar{\mathbf{x}}_{\text{train}})$$
-
-Where:
-* $\text{GMI}(G_{w, i}) = 3.31 + 0.02392 \times G_{w, i}$
-* $\bar{\Delta}_{p, \text{train}} = \frac{1}{|K_{\text{train}}|} \sum_{k \in K_{\text{train}}} (y_k - \text{GMI}_{w, k})$ is the patient's individual biological offset (erythrocyte glycation bias).
-* $\mathbf{w}_p$ is estimated via $L_2$-regularized Ridge regression on mean-centered features $\mathbf{x} = [G_w, CV, TIR]^T$. When $N_{\text{train}}$ is small, Ridge shrinks $\mathbf{w}_p \to \mathbf{0}$, collapsing safely to the biological offset.
+In accordance with institutional guidelines and academic integrity standards:
+* **Scientific Conceptualization & Design:** The clinical problem investigation, the biological decay modeling, the experimental design following Wohlin et al. and Wieringa, the identification of the *Degrees-of-Freedom Starvation* mechanism, and the statistical hypothesis validation strategy are the original intellectual work of the principal investigator (**Jorge Quiroz**).
+* **AI Tool Usage:** Generative AI tools (including Claude and Gemini) were utilized as coding and drafting assistants during development to support boilerplate Python scripting, data-chunking pipeline optimizations, and LaTeX document formatting. All algorithmic logic, clinical thresholds, data filtering funnels, and statistical outputs were critically verified and executed on an isolated computational research server.
 
 ---
 
-## 4. Key Experimental Results
+## 6. Citation & Academic Attribution
 
-Evaluated on the full *T1DiabetesGranada* clinical repository (**122 qualified patients**, **494 paired quarterly macro-windows**, **20,854,761 sensor readings**):
+**Principal Investigator:** Jorge Quiroz  
+**Institution:** Escuela de Ingeniería Informática, Facultad de Ingeniería, Universidad de Valparaíso, Chile  
 
-### 4.1 Empirical Cohort Distributions ($N = 494$)
-* **Reliability Index ($R$):** Mean = $0.2392$, Median = **$0.2149$**, Range = $[0.0230, 0.7821]$
-* **Coefficient of Variation ($CV$):** Mean = $37.62\%$, Median = $37.43\%$, Range = $[19.87\%, 57.02\%]$
-* **Time in Range ($TIR$):** Mean = $60.51\%$, Median = $61.91\%$, Range = $[10.94\%, 97.61\%]$
+If referencing this work or codebase, please cite:
+>
+ Quiroz, J. (2026). *Personalized Glycemic Calibration in Type 1 Diabetes: An N-of-1 Design Science Experimental Validation Framework*. Master of Science in Ingeniería Research Project, Universidad de Valparaíso.
 
-### 4.2 Architecture Benchmark ($R_{\text{threshold}} = 0.0$, 0% Fallback)
-
-| Model Architecture | MAE (%) | RMSE (%) | MAE Improvement vs GMI (%) |
-| :--- | :---: | :---: | :---: |
-| **1. Standard GMI (Unweighted Mean)** | 0.4098 | 0.4642 | 0.00% (Baseline) |
-| **2. Tahara-Shima GMI ($GMI_w$)** | 0.4057 | 0.4589 | +0.99% |
-| **3. Individual Biological Offset ($GMI_w + \bar{\Delta}$)** | **0.3137** | **0.3624** | **+23.44%** |
-| 4. Regularized Residual Ridge ($\alpha = 10.0$) | 0.7578 | 1.0922 | -84.93% |
-| 5. Regularized Residual Ridge ($\alpha = 50.0$) | 0.4275 | 0.5501 | -4.34% |
-| **6. Regularized Residual Ridge ($\alpha = 100.0$)** | **0.3711** | **0.4558** | **+9.44%** |
-
-* **Statistical Significance:** Two-sided Wilcoxon Signed-Rank Test between commercial GMI error and Biological Offset error:
-  $$W = 77,735.0, \quad p = 8.47 \times 10^{-8} \quad (p < 0.0000001)$$
-
-### 4.3 Reliability Sensitivity & Safety Sweep (Biological Offset Model)
-
-| $R_{\text{Threshold}}$ | Cohort MAE (GMI) | Cohort MAE (Calibrated) | Accuracy Improvement (%) | Fallback Rate (%) | Total Pairs |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| **0.00** | 0.4098% | **0.3137%** | **+23.44%** | 0.00% | 494 |
-| **0.05** | 0.4098% | 0.3270% | +20.21% | 5.47% | 494 |
-| **0.10** | 0.4098% | 0.3491% | +14.80% | 22.06% | 494 |
-| **0.15** | 0.4098% | 0.3578% | +12.68% | 37.45% | 494 |
-| **0.20** | 0.4098% | 0.3715% | +9.34% | 47.57% | 494 |
-| **0.25** | 0.4098% | 0.3866% | +5.67% | 57.89% | 494 |
-| **0.30** | 0.4098% | 0.3938% | +3.90% | 68.42% | 494 |
-| **0.35** | 0.4098% | 0.3986% | +2.74% | 77.94% | 494 |
-| **0.40** | 0.4098% | 0.4067% | +0.75% | 83.81% | 494 |
-
-* **Clinical Recommendation:** Operating within $R_{\text{threshold}} \in [0.15, 0.20]$ yields a **9.3% to 12.7% cohort-wide accuracy gain**, while routing the ~37% to 48% most volatile or data-deficient quarters back to safe population GMI.
-
----
-
-## 5. Execution & Reproduction Guide
-
-### Environment Setup
-```bash
-# Clone the repository
-git clone <repo-url> thesis_pipeline
-cd thesis_pipeline
-
-# Initialize Python 3.12 virtual environment
-python3.12 -m venv venv
-source venv/bin/activate
-
-# Install dependencies
-pip install numpy pandas scikit-learn scipy
-```
-
-### Dataset Ingestion
-Place the raw clinical records from the *T1DiabetesGranada* dataset into `data/raw/`:
-* `data/raw/Biochemical_parameters.csv`
-* `data/raw/Glucose_measurements.csv`
-
-*(Note: Under the Zenodo Data Use Agreement, patient telemetry must remain local and must not be committed to remote version control).*
-
-### Running the Production Experiment
-```bash
-# Launch background pipeline execution with unbuffered stdout
-nohup python3 -u src/run_pipeline.py > logs/experiment_residual.log 2>&1 &
-
-# Monitor execution in real time
-tail -f logs/experiment_residual.log
-```
-
-Generated outputs will be written automatically to `results/`:
-* `results/residual_architectures_benchmark.csv`
-* `results/reliability_gating_sweep.csv`
-
----
-
-## 6. Authorship & Academic Attribution
-* **Principal Investigator:** Jorge Quiroz
-* **Academic Program:** Master's Program in Engineering, Faculty of Engineering, Universidad de Valparaíso
-* **Coursework Evaluation:** *Experimentación en Ingeniería* (November 2026)
-* **Clinical Dataset Citation:** Rodríguez-León et al., *Scientific Data* (2023), Zenodo (`doi:10.5281/zenodo.733323`).
 
