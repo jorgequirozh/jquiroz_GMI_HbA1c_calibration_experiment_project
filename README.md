@@ -114,11 +114,12 @@ In accordance with institutional guidelines and academic integrity standards:
 
 ---
 
-## 6. Citation & Academic Attribution
+## 6. Academic Attribution
 
-**Author:** Jorge Quiroz Hernandez
-**Email:**: jorge.quirozh@postgrado.uv.cl
-**Institution:** Escuela de Ingeniería Informática, Facultad de Ingeniería, Universidad de Valparaíso, Chile  
+* **Author:** Jorge Quiroz Hernandez
+* **Email:** jorge.quirozh@postgrado.uv.cl
+* **Program:** Mag�ster en Inform�tica Aplicada
+* **Institution:** Escuela de Ingeniería Informática, Facultad de Ingeniería, Universidad de Valparaíso, Chile  
 
 
 
