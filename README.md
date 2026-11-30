@@ -2,7 +2,7 @@
 
 Production machine learning pipeline for calibrating continuous glucose monitoring (CGM) telemetry against venous laboratory glycated hemoglobin (HbA1c).
 
-An $N$-of-1 Personalized Glycemic Calibration software artifact designed to resolve the commercial **"Glycation Gap"** in Continuous Glucose Monitoring (CGM) systems. Developed as part of the *Experimentación en Ingeniería* curriculum and Master of Science in Engineering thesis research at Universidad de Valparaíso, Chile.
+An $N$-of-1 Personalized Glycemic Calibration software artifact designed to resolve the commercial **"Glycation Gap"** in HbA1c estimation from Continuous Glucose Monitoring (CGM) systems. 
 
 ---
 
@@ -110,17 +110,15 @@ In compliance with the T1DiabetesGranada Data Use Agreement (DUA):
 
 In accordance with institutional guidelines and academic integrity standards:
 * **Scientific Conceptualization & Design:** The clinical problem investigation, the biological decay modeling, the experimental design following Wohlin et al. and Wieringa, the identification of the *Degrees-of-Freedom Starvation* mechanism, and the statistical hypothesis validation strategy are the original intellectual work of the principal investigator (**Jorge Quiroz**).
-* **AI Tool Usage:** Generative AI tools (including Claude and Gemini) were utilized as coding and drafting assistants during development to support boilerplate Python scripting, data-chunking pipeline optimizations, and LaTeX document formatting. All algorithmic logic, clinical thresholds, data filtering funnels, and statistical outputs were critically verified and executed on an isolated computational research server.
+* **AI Tool Usage:** Generative AI tools (Gemini) were utilized as coding and drafting assistants during development to support Python scripting, pipeline optimizations, and LaTeX document formatting. All algorithmic logic, clinical thresholds, data filtering funnels, and statistical outputs were critically verified and executed on an isolated computational research server.
 
 ---
 
 ## 6. Citation & Academic Attribution
 
-**Principal Investigator:** Jorge Quiroz  
+**Author:** Jorge Quiroz Hernandez
+**Email:**: jorge.quirozh@postgrado.uv.cl
 **Institution:** Escuela de Ingeniería Informática, Facultad de Ingeniería, Universidad de Valparaíso, Chile  
 
-If referencing this work or codebase, please cite:
->
- Quiroz, J. (2026). *Personalized Glycemic Calibration in Type 1 Diabetes: An N-of-1 Design Science Experimental Validation Framework*. Master of Science in Ingeniería Research Project, Universidad de Valparaíso.
 
 
